@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Support Triage Hub</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="top">
+    <h1>Support Triage Hub</h1>
+    <p>Paste in a customer message. It is sorted, ranked by urgency and given a draft reply.</p>
+</header>
+
+<main>
+    <div th:if="${success}" class="flash ok" th:text="${success}"></div>
+    <div th:if="${notice}" class="flash warn" th:text="${notice}"></div>
+    <div th:if="${error}" class="flash err" th:text="${error}"></div>
+
+    <section class="panel">
+        <h2>New inquiry</h2>
+        <form th:action="@{/submit}" method="post" class="form">
+            <label>Name
+                <input type="text" name="name" maxlength="100" required th:value="${form?.name}">
+            </label>
+            <label>Email or phone
+                <input type="text" name="contact" maxlength="150" required th:value="${form?.contact}">
+            </label>
+            <label class="wide">Message
+                <textarea name="message" rows="4" maxlength="2000" required th:text="${form?.message}"></textarea>
+            </label>
+            <button type="submit" class="primary">Submit and triage</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="bar">
+            <h2>Inbox <span class="count" th:text="${inquiries != null ? #lists.size(inquiries) : 0}">0</span></h2>
+            <nav class="filters">
+                <a th:href="@{/}" th:classappend="${selected == null} ? 'active'">All</a>
+                <a th:each="s : ${statuses}" th:href="@{/(status=${s})}" th:text="${s}"
+                   th:classappend="${selected == s} ? 'active'">New</a>
+            </nav>
+        </div>
+
+        <p th:if="${#lists.isEmpty(inquiries)}" class="empty">
+            No inquiries here yet. Submit one above to see it triaged.
+        </p>
+
+        <div class="scroll" th:unless="${#lists.isEmpty(inquiries)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Received (UTC)</th>
+                    <th>Customer</th>
+                    <th>Message and summary</th>
+                    <th>Category</th>
+                    <th>Urgency</th>
+                    <th>Suggested reply</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${inquiries}">
+                    <td class="nowrap" th:text="${i.createdAt != null} ? ${#temporals.format(i.createdAt, 'dd MMM yyyy, HH:mm')} : ''"></td>
+                    <td>
+                        <strong th:text="${i.name}"></strong><br>
+                        <span class="muted" th:text="${i.contact}"></span>
+                    </td>
+                    <td>
+                        <strong th:text="${i.summary}"></strong>
+                        <details>
+                            <summary>Original message</summary>
+                            <p th:text="${i.message}"></p>
+                        </details>
+                    </td>
+                    <td>
+                        <span class="tag" th:classappend="${i.category == 'Needs Manual Review'} ? 'review'"
+                              th:text="${i.category}"></span>
+                    </td>
+                    <td>
+                        <span class="urg" th:classappend="'u-' + ${#strings.toLowerCase(i.urgency)}"
+                              th:text="${i.urgency}"></span>
+                    </td>
+                    <td class="reply" th:text="${i.suggestedReply}"></td>
+                    <td>
+                        <form th:action="@{/inquiries/{id}/status(id=${i.id})}" method="post" class="status">
+                            <input type="hidden" name="filter" th:value="${selected}">
+                            <select name="status" onchange="this.form.submit()" aria-label="Change status">
+                                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                                        th:selected="${s == i.status}"></option>
+                            </select>
+                            <noscript><button type="submit">Save</button></noscript>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

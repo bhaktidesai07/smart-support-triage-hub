@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Build output
+target/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# Other IDEs / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
