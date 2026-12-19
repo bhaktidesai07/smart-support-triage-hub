@@ -2,7 +2,7 @@
 
 A small full-stack web app. Submit a customer message and an LLM automatically gives it a **category**, **urgency**, a **one-line summary** and a **suggested reply**. Everything is stored in PostgreSQL and shown in a dashboard where you can filter and change each inquiry's status.
 
-**Live demo:** _add your Render URL here_
+**Live demo:** https://smart-support-triage-hub.onrender.com
 
 ## Tech stack
 
@@ -32,7 +32,7 @@ InquiryService   -- validates input, applies fallback
 
 ### How the AI call and fallback work
 
-1. `GeminiService` sends the message with `responseMimeType: application/json` and a 15 second timeout.
+1. `GeminiService` sends the message with `responseMimeType: application/json` and a configurable request timeout (`gemini.timeout-seconds`, 30 seconds by default).
 2. The reply is parsed (code fences are stripped) and checked: category must be one of Sales / Support / Appointment / Billing / Spam, urgency one of Low / Medium / High, and summary and reply must not be empty.
 3. If **anything** fails (timeout, HTTP 429 rate limit, malformed JSON, invalid values, missing key), `InquiryService` logs the error and saves the inquiry with `category = "Needs Manual Review"`, `urgency = "Medium"` and a generic reply. The app never crashes.
 
@@ -62,5 +62,6 @@ Requirements: Java 17, Maven (or Eclipse with its built-in Maven support), a Sup
 ## Known limitations
 
 - Render's free instance sleeps after inactivity, so the first request can take around 50 seconds.
+- On Render's slow free CPU the AI call can occasionally time out. Those inquiries are saved as "Needs Manual Review" by the fallback.
 - There is no login. Anyone with the link can view and edit inquiries (fine for a demo, not for production).
 - Timestamps are shown in UTC.
